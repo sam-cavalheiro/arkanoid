@@ -22,7 +22,7 @@ public class GameObject {
         return transform;
     }
 
-    public  RectCollider getCollider() {
+    public RectCollider getCollider() {
         return collider;
     }
 

@@ -38,7 +38,8 @@ public class RankingActivity extends AppCompatActivity {
 
         // Se houve uma nova pontuação e esta pontuação é maior que qualquer uma já armazenada
         // ou não há alguma pontuação armazenada
-        if (cachedScore >= 0 && (_scoresSize < RANKING_MAX_SIZE || cachedScore > scores.get(_scoresSize - 1).score)){
+        if (cachedScore >= 0 && (_scoresSize < RANKING_MAX_SIZE ||
+                cachedScore > scores.get(_scoresSize - 1).score)){
             // Adicionando nova pontuação
             scores.add(GameInfo.playerScore);
 
@@ -95,11 +96,10 @@ public class RankingActivity extends AppCompatActivity {
 
     private void saveRankingFile(ArrayList<PlayerScore> playerScores){
         StringBuilder stringBuilder = new StringBuilder();
-        String _separator = FILE_VAR_KEY_VALUE_SEPARATOR;
 
         for (int i = 0; i < Math.min(playerScores.size(), RANKING_MAX_SIZE); i++) {
             PlayerScore ps = playerScores.get(i);
-            stringBuilder.append(ps.score).append(_separator).append(ps.name).append('\n');
+            stringBuilder.append(ps.score).append(FILE_VAR_KEY_VALUE_SEPARATOR).append(ps.name).append('\n');
         }
 
         try (FileOutputStream fos = openFileOutput(FILE_NAME, Context.MODE_PRIVATE)) {

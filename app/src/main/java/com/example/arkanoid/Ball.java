@@ -1,17 +1,15 @@
 package com.example.arkanoid;
 
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class Ball extends GameObject {
     private static final String VFX_ANIM_NAME = "contact";
 
-    private Game1 game1;
+    private Game game;
     private RectCollider playerColl;
     private ArrayList<GameObject> bricks;
     private SpriteAnim contactVfxAnim;
@@ -25,10 +23,10 @@ public class Ball extends GameObject {
     private int screenXBound;
     private int screenYBound;
 
-    public Ball(Transform transform, Bitmap bitmap, Bitmap contactVfxAnimBitmap, Game1 game1, Player player, ArrayList<GameObject> bricks){
+    public Ball(Transform transform, Bitmap bitmap, Bitmap contactVfxAnimBitmap, Game game, Player player, ArrayList<GameObject> bricks){
         super(transform, bitmap);
 
-        this.game1 = game1;
+        this.game = game;
         this.bricks = bricks;
 
         playerColl = player.getCollider();
@@ -63,9 +61,9 @@ public class Ball extends GameObject {
             velocityX *= -1f;
 
         if (_y <= 0)
-            velocityY *= -1f;
+            velocityY = speed;
         else if (_y >= screenYBound){
-            game1.gameOver();
+            game.gameOver();
             return;
         }
 
@@ -84,7 +82,7 @@ public class Ball extends GameObject {
                     bricks.remove(i);
 
                     if (bricks.size() == 0){
-                        game1.gameOver();
+                        game.gameOver();
                         return;
                     }
 

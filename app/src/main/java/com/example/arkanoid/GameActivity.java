@@ -2,7 +2,6 @@ package com.example.arkanoid;
 
 
 //import android.support.v7.app.AppCompatActivity;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
@@ -10,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class GameActivity extends AppCompatActivity {
 
-    Game1 game1;
+    private Game game;
 
 
     @Override
@@ -22,36 +21,28 @@ public class GameActivity extends AppCompatActivity {
                         View.SYSTEM_UI_FLAG_FULLSCREEN |
                         View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
 
-        game1 = new Game1(this);
+        game = new Game(this);
 
-        setContentView(game1);
+        setContentView(game);
     }
-
-    /*public void gameOver(){
-        game1.quit();
-
-        Intent intent = new Intent(this, RankingActivity.class);
-        startActivity(intent);
-        finish();
-    }*/
 
     @Override
     protected void onResume(){
         super.onResume();
 
-        game1.resume();
+        game.resume();
     }
 
     @Override
     protected void onStop(){
         super.onStop();
 
-        game1.stop();
+        game.stop();
     }
 
     @Override
     public void onBackPressed(){
         super.onBackPressed();
-        game1.quit();
+        game.quit();
     }
 }

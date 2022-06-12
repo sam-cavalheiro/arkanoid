@@ -12,7 +12,6 @@ public class Player extends GameObject {
 
     public Player(Transform transform, Bitmap bitmap){
         super(transform, bitmap);
-        //super(transform, bitmap, new RectCollider(transform, bitmap.getWidth(), bitmap.getHeight()));
 
         screenXBound = GameInfo.screenWidth - bitmap.getWidth();
         halfScreenWidth = GameInfo.screenWidth / 2f;
@@ -29,7 +28,7 @@ public class Player extends GameObject {
     }
 
 
-    public void commandInput(MotionEvent motionEvent){
+    public void command_Input(MotionEvent motionEvent){
         int _state = motionEvent.getActionMasked();
 
         if (_state == MotionEvent.ACTION_UP) {

@@ -6,15 +6,13 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.view.MotionEvent;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 
-public class Game1 extends GameLoop {
-    private static final int[] BRICK_AMOUNT = {
+public class Game extends GameLoop {
+    private static final int[] BRICK_AMOUNTS = {
       1, 2, 3, 4, 5, 5
     };
 
@@ -24,7 +22,7 @@ public class Game1 extends GameLoop {
 
     private Activity activity;
 
-    public Game1(Activity activity) {
+    public Game(Activity activity) {
         super(activity);
 
         this.activity = activity;
@@ -40,7 +38,8 @@ public class Game1 extends GameLoop {
         float halfScreenX = _screenWidth / 2f;
 
         Bitmap playerBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.player);
-        Transform playerTransform = new Transform(halfScreenX - (playerBitmap.getWidth() / 2f), _screenHeight - playerBitmap.getHeight());
+        Transform playerTransform = new Transform(halfScreenX - (playerBitmap.getWidth() / 2f),
+                _screenHeight - playerBitmap.getHeight());
         player = new Player(playerTransform, playerBitmap);
 
         Bitmap purpleBrickBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.purple);
@@ -50,8 +49,8 @@ public class Game1 extends GameLoop {
         int brickHeight = purpleBrickBitmap.getHeight();
         boolean brickGreenFlag = false;
 
-        for (int i = 0; i < BRICK_AMOUNT.length; i++){
-            int _brickAmount = BRICK_AMOUNT[i];
+        for (int i = 0; i < BRICK_AMOUNTS.length; i++){
+            int _brickAmount = BRICK_AMOUNTS[i];
 
             float _x = halfScreenX - ((brickWidth * _brickAmount) / 2f);
             float _y = brickHeight * i;
@@ -92,16 +91,13 @@ public class Game1 extends GameLoop {
     public void processInput(LinkedBlockingQueue<MotionEvent> eventQueue) {
         MotionEvent motionEvent = eventQueue.poll();
         if (motionEvent != null)
-            player.commandInput(motionEvent);
+            player.command_Input(motionEvent);
     }
 
     @Override
     public void onUpdate(float dt) {
         player.update(dt);
         ball.update(dt);
-
-        /*for (GameObject brick : bricks)
-            brick.getTransform().posX += 50f * dt;*/
     }
 
     @Override
@@ -112,9 +108,6 @@ public class Game1 extends GameLoop {
             brick.draw(canvas);
 
         ball.draw(canvas);
-
-        //brickDrawIndex = (brickDrawIndex + 1) % (bricks.size() - 1);
-        //bricks.get(brickDrawIndex).draw(canvas);
     }
 
     public void gameOver(){
@@ -122,7 +115,7 @@ public class Game1 extends GameLoop {
 
         int maxScore = 0;
 
-        for (int _brickAmount : BRICK_AMOUNT)
+        for (int _brickAmount : BRICK_AMOUNTS)
             maxScore += _brickAmount;
 
         GameInfo.playerScore.score = maxScore - bricks.size();
