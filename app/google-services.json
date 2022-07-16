@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "919983125654",
+    "project_id": "arkanoid-5c8b4",
+    "storage_bucket": "arkanoid-5c8b4.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919983125654:android:fb5f1d235e64b9c2d17eb7",
+        "android_client_info": {
+          "package_name": "com.samcosta.arkanoid"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "919983125654-5esat90sp8ksk004umh15k8ig2b83c1c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.samcosta.arkanoid",
+            "certificate_hash": "99762ec468e46da1c83978978c0afbb68a61068e"
+          }
+        },
+        {
+          "client_id": "919983125654-vr35ifmp8qij74pap4hced822ssje02i.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCD_rY1FwUDpqDnPpVfg6f_I1gPoQKx0N0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "919983125654-vr35ifmp8qij74pap4hced822ssje02i.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,4 +1,4 @@
-package com.example.arkanoid;
+package com.samcosta.arkanoid;
 
 import android.app.Activity;
 import android.content.Intent;

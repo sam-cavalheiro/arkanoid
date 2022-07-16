@@ -1,4 +1,4 @@
-package com.example.arkanoid;
+package com.samcosta.arkanoid;
 
 public class Transform {
     public float posX, posY;

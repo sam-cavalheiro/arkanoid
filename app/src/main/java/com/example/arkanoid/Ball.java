@@ -1,4 +1,4 @@
-package com.example.arkanoid;
+package com.samcosta.arkanoid;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;

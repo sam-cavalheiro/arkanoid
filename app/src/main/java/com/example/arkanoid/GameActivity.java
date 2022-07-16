@@ -1,4 +1,4 @@
-package com.example.arkanoid;
+package com.samcosta.arkanoid;
 
 
 //import android.support.v7.app.AppCompatActivity;
