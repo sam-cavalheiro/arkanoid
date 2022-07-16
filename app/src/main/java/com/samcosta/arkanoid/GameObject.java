@@ -2,7 +2,6 @@ package com.samcosta.arkanoid;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.view.MotionEvent;
 
 public class GameObject {
     private Bitmap bitmap;
