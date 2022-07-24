@@ -28,18 +28,18 @@ public class GameOverActivity extends AppCompatActivity {
         setContentView(R.layout.activity_game_over);
 
         TextView scoreTextView = findViewById(R.id.gameOverScoreTextView);
-        scoreTextView.setText(scoreTextView.getText() + String.valueOf(GameInfo.playerScore.score));
+        /*scoreTextView.setText(scoreTextView.getText() + String.valueOf(GameInfo.playerScore.score));
 
         if (GameInfo.playerScore.name == null) {
             if (!tryLoadPlayerNameCacheFile())
                 GameInfo.playerScore.name = "Nome";
-        }
+        }*/
 
         refreshTextView();
     }
 
     private void refreshTextView(){
-        ((EditText)findViewById(R.id.playerNamePlainText)).setText(GameInfo.playerScore.name);
+        //((EditText)findViewById(R.id.playerNamePlainText)).setText(GameInfo.playerScore.name);
     }
 
     // Retorna TRUE se conseguiu carregar o arquivo
@@ -57,8 +57,8 @@ public class GameOverActivity extends AppCompatActivity {
         InputStreamReader inputStreamReader = new InputStreamReader(fis, StandardCharsets.UTF_8);
         try (BufferedReader reader = new BufferedReader(inputStreamReader)) {
             String line = reader.readLine();
-            if (line != null)
-                GameInfo.playerScore.name = line;
+            /*if (line != null)
+                GameInfo.playerScore.name = line;*/
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -82,10 +82,10 @@ public class GameOverActivity extends AppCompatActivity {
             return;
         }
 
-        if (fieldPlayerName != GameInfo.playerScore.name)
-            savePlayerNameCacheFile(fieldPlayerName);
+        /*if (fieldPlayerName != GameInfo.playerScore.name)
+            savePlayerNameCacheFile(fieldPlayerName);*/
 
-        GameInfo.playerScore.name = fieldPlayerName.replace(RankingActivity.FILE_VAR_KEY_VALUE_SEPARATOR, "?");
+        //GameInfo.playerScore.name = fieldPlayerName.replace(RankingActivity.FILE_VAR_KEY_VALUE_SEPARATOR, "?");
 
         Intent intent = new Intent(this, RankingActivity.class);
         startActivity(intent);

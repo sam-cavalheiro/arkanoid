@@ -118,9 +118,11 @@ public class Game extends GameLoop {
         for (int _brickAmount : BRICK_AMOUNTS)
             maxScore += _brickAmount;
 
-        GameInfo.playerScore.score = maxScore - bricks.size();
+        //GameInfo.playerScore.score = maxScore - bricks.size();
+        int _score = maxScore - bricks.size();
 
         Intent intent = new Intent(activity, GameOverActivity.class);
+        intent.putExtra("score", _score);
         activity.startActivity(intent);
         activity.finish();
     }

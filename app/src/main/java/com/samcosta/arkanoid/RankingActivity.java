@@ -33,21 +33,21 @@ public class RankingActivity extends AppCompatActivity {
         loadRankingFile(scores);
 
         // Tentando salvar arquivo
-        int cachedScore = GameInfo.playerScore.score;
+        //int cachedScore = GameInfo.playerScore.score;
         int _scoresSize = scores.size();
 
         // Se houve uma nova pontuação e esta pontuação é maior que qualquer uma já armazenada
         // ou não há alguma pontuação armazenada
-        if (cachedScore >= 0 && (_scoresSize < RANKING_MAX_SIZE ||
+        /*if (cachedScore >= 0 && (_scoresSize < RANKING_MAX_SIZE ||
                 cachedScore > scores.get(_scoresSize - 1).score)){
             // Adicionando nova pontuação
-            scores.add(GameInfo.playerScore);
+            //scores.add(GameInfo.playerScore);
 
             // Organizando pontuações em ordem decrescente
             bubbleSortPlayerScores(scores, _scoresSize + 1);
 
             saveRankingFile(scores);
-        }
+        }*/
 
         // Atualizar texto com as informações
         refreshText(scores);
