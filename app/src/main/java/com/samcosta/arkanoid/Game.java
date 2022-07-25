@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.MotionEvent;
 
 import java.util.ArrayList;
@@ -15,10 +17,14 @@ public class Game extends GameLoop {
     private static final int[] BRICK_AMOUNTS = {
       1, 2, 3, 4, 5, 5
     };
+    private static final float DESTROY_BRICK_SCORE = 1f;
 
     private Player player;
     private Ball ball;
     private ArrayList<GameObject> bricks = new ArrayList<>();
+
+    private float score;
+    private long brickDestroyedStartMillis;
 
     private Activity activity;
 
@@ -75,7 +81,9 @@ public class Game extends GameLoop {
         Bitmap ballVfxBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.faiscas);
         ball = new Ball(new Transform(halfScreenX - (ballBitmap.getWidth() / 2f),
                 playerTransform.posY - ballBitmap.getHeight()),
-                ballBitmap, ballVfxBitmap, this, player, bricks);
+                ballBitmap, ballVfxBitmap);
+
+        brickDestroyedStartMillis = SystemClock.elapsedRealtime();
 
         /*for (GameObject brick : bricks){
             for (GameObject other : bricks){
@@ -98,6 +106,7 @@ public class Game extends GameLoop {
     public void onUpdate(float dt) {
         player.update(dt);
         ball.update(dt);
+        ballCollisionUpdate();
     }
 
     @Override
@@ -110,7 +119,60 @@ public class Game extends GameLoop {
         ball.draw(canvas);
     }
 
-    public void gameOver(){
+    private void ballCollisionUpdate(){
+        RectCollider ballColl = ball.getCollider();
+        Transform ballTransform = ball.getTransform();
+
+        float ballX = ballTransform.posX;
+        float ballY = ballTransform.posY;
+        int ballW = ballColl.width;
+        int ballH = ballColl.height;
+
+        // Bola colidiu nas bordas da tela (X)
+        if (ballX <= 0 || ballX >= GameInfo.screenWidth - ballW)
+            ball.invertXMove();
+
+        if (ballY <= 0) // Bola colidiu na borda de cima
+            ball.moveDown();
+        else if (ballY >= GameInfo.screenHeight - ballH){ // Colidiu na borda de baixo
+            gameOver();
+            return;
+        }
+
+        // Bola colidiu com jogador
+        if (player.getCollider().isCollided(ballX, ballY, ballW, ballH)){
+            ball.playContactVfx((int)ballX, (int)ballY);
+            ball.moveUp();
+        }
+        else {
+            for (int i = 0; i < bricks.size(); i++) {
+                // Bola colidiu com tijolo
+                if (bricks.get(i).getCollider().isCollided(ballX, ballY, ballW, ballH)) {
+                    destroyBrick(i);
+                    ball.invertYMove();
+                    break;
+                }
+            }
+        }
+    }
+
+    private void destroyBrick(int brickIndex){
+        bricks.remove(brickIndex);
+
+        long _timeMillis = SystemClock.elapsedRealtime();
+        float deltaT = (_timeMillis - brickDestroyedStartMillis) / 1000f;
+
+        score += Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE;
+
+        Log.d("Teste", String.valueOf(deltaT));
+
+        brickDestroyedStartMillis = _timeMillis;
+
+        if (bricks.size() == 0)
+            gameOver();
+    }
+
+    private void gameOver(){
         quit();
 
         int maxScore = 0;
@@ -121,7 +183,7 @@ public class Game extends GameLoop {
         //GameInfo.playerScore.score = maxScore - bricks.size();
         int _score = maxScore - bricks.size();
 
-        Intent intent = new Intent(activity, GameOverActivity.class);
+        Intent intent = new Intent(activity, AuthActivity.class);
         intent.putExtra("score", _score);
         activity.startActivity(intent);
         activity.finish();

@@ -15,8 +15,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void command_StartGame(View v){
-        //Intent intent = new Intent(this, GameActivity.class);
-        //startActivity(intent);
+        Intent intent = new Intent(this, GameActivity.class);
+        startActivity(intent);
     }
 
     // TODO: Depois que o projeto estiver todo ok, releftir se faz sentido manter botão de ranking
