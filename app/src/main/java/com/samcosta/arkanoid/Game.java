@@ -17,13 +17,13 @@ public class Game extends GameLoop {
     private static final int[] BRICK_AMOUNTS = {
       1, 2, 3, 4, 5, 5
     };
-    private static final float DESTROY_BRICK_SCORE = 1f;
+    private static final int DESTROY_BRICK_SCORE = 4;
 
     private Player player;
     private Ball ball;
     private ArrayList<GameObject> bricks = new ArrayList<>();
 
-    private float score;
+    private int score;
     private long brickDestroyedStartMillis;
 
     private Activity activity;
@@ -33,7 +33,7 @@ public class Game extends GameLoop {
 
         this.activity = activity;
 
-        DisplayMetrics displayMetrics = new DisplayMetrics();
+        /*DisplayMetrics displayMetrics = new DisplayMetrics();
         activity.getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
 
         int _screenWidth = displayMetrics.widthPixels;
@@ -41,11 +41,13 @@ public class Game extends GameLoop {
         GameInfo.screenWidth = _screenWidth;
         GameInfo.screenHeight = _screenHeight;
 
-        float halfScreenX = _screenWidth / 2f;
+        getSupportActionBar().hide();*/
+
+        float halfScreenX = GameInfo.screenWidth / 2f;
 
         Bitmap playerBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.player);
         Transform playerTransform = new Transform(halfScreenX - (playerBitmap.getWidth() / 2f),
-                _screenHeight - playerBitmap.getHeight());
+                GameInfo.screenHeight - playerBitmap.getHeight());
         player = new Player(playerTransform, playerBitmap);
 
         Bitmap purpleBrickBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.purple);
@@ -162,7 +164,7 @@ public class Game extends GameLoop {
         long _timeMillis = SystemClock.elapsedRealtime();
         float deltaT = (_timeMillis - brickDestroyedStartMillis) / 1000f;
 
-        score += Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE;
+        score += Math.round(Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE);
 
         Log.d("Teste", String.valueOf(deltaT));
 
@@ -175,16 +177,8 @@ public class Game extends GameLoop {
     private void gameOver(){
         quit();
 
-        int maxScore = 0;
-
-        for (int _brickAmount : BRICK_AMOUNTS)
-            maxScore += _brickAmount;
-
-        //GameInfo.playerScore.score = maxScore - bricks.size();
-        int _score = maxScore - bricks.size();
-
         Intent intent = new Intent(activity, AuthActivity.class);
-        intent.putExtra("score", _score);
+        intent.putExtra("score", score);
         activity.startActivity(intent);
         activity.finish();
     }

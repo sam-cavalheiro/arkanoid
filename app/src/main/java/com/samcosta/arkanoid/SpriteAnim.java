@@ -43,7 +43,7 @@ public class SpriteAnim {
     }
 
     public void setAnimation(String animation){
-        if (currentAnimation != animation) {
+        if (!currentAnimation.equals(animation)) {
             currentAnimation = animation;
             current_frame = 0;
         }
@@ -55,7 +55,7 @@ public class SpriteAnim {
 
     public void update(){
 
-        if (currentAnimation != NO_ANIMATION){
+        if (!currentAnimation.equals(NO_ANIMATION)){
 
             List<Rect> _anim = animations.get(currentAnimation);
 
@@ -72,7 +72,7 @@ public class SpriteAnim {
 
     public void draw(Canvas canvas, int posX, int posY){
 
-        if (currentAnimation != NO_ANIMATION){
+        if (!currentAnimation.equals(NO_ANIMATION)){
             List<Rect> _anim = animations.get(currentAnimation);
             Rect _r = _anim.get(current_frame);
 
