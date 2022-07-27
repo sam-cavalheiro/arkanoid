@@ -17,13 +17,13 @@ public class Game extends GameLoop {
     private static final int[] BRICK_AMOUNTS = {
       1, 2, 3, 4, 5, 5
     };
-    private static final int DESTROY_BRICK_SCORE = 4;
+    private static final float DESTROY_BRICK_SCORE = 4f;
 
     private Player player;
     private Ball ball;
     private ArrayList<GameObject> bricks = new ArrayList<>();
 
-    private int score;
+    private float score;
     private long brickDestroyedStartMillis;
 
     private Activity activity;
@@ -164,9 +164,10 @@ public class Game extends GameLoop {
         long _timeMillis = SystemClock.elapsedRealtime();
         float deltaT = (_timeMillis - brickDestroyedStartMillis) / 1000f;
 
-        score += Math.round(Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE);
+        float gain = Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE;
+        score += gain;
 
-        Log.d("Teste", String.valueOf(deltaT));
+        Log.d("Gameplay", "Score: " + score + "(" + Math.round(score) + ") | Gained: " + gain + " | Elapsed: " + deltaT);
 
         brickDestroyedStartMillis = _timeMillis;
 
@@ -178,7 +179,7 @@ public class Game extends GameLoop {
         quit();
 
         Intent intent = new Intent(activity, AuthActivity.class);
-        intent.putExtra("score", score);
+        intent.putExtra("score", Math.round(score));
         activity.startActivity(intent);
         activity.finish();
     }

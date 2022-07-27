@@ -148,6 +148,7 @@ public class AuthActivity extends AppCompatActivity {
 
         if (score >= 0) {
             Intent intent = new Intent(this, RankingActivity.class);
+            intent.putExtra("score", score);
             startActivity(intent);
         }
 
@@ -258,13 +259,13 @@ public class AuthActivity extends AppCompatActivity {
                 return;
             }
 
-            FirebaseUser user = auth.getCurrentUser();
-            //String uid = auth.getCurrentUser().getUid();
+            FirebaseUser fbUser = auth.getCurrentUser();
+            User user = new User(nameEditText.getText().toString(), email);
 
             FirebaseDatabase.getInstance().getReference()
                     .child("users")
-                    .child(user.getUid())
-                    .setValue(nameEditText.getText().toString());
+                    .child(fbUser.getUid())
+                    .setValue(user);
 
             successfullyLoggedInAndQuit();
 

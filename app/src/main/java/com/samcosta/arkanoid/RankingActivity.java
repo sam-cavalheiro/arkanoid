@@ -1,63 +1,186 @@
 package com.samcosta.arkanoid;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.TextView;
 
-import java.io.BufferedReader;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.ChildEventListener;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+
 import java.util.ArrayList;
+import java.util.Timer;
+import java.util.TimerTask;
 
 public class RankingActivity extends AppCompatActivity {
-    private static final String FILE_NAME = "save_game";
-    public static final String FILE_VAR_KEY_VALUE_SEPARATOR = ":";
-    private static final int RANKING_MAX_SIZE = 5;
+    private static final int RANKING_MAX_SIZE = 10;
+    private static final long SORT_SCORES_INTERVAL_MILLIS = 2000;
+
+    DatabaseReference globalRankingRef;
+    ArrayList<PlayerScore> scores = new ArrayList<>(RANKING_MAX_SIZE);
+    ArrayList<PlayerScore> toSortScores = new ArrayList<>();
+    ArrayList<PlayerScore> toReplaceScores = new ArrayList<>();
+
+    int score;
+    boolean offlineRankSortTimerFlag;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ranking);
 
-        ArrayList<PlayerScore> scores = new ArrayList<>(RANKING_MAX_SIZE);
+        score = getIntent().getIntExtra("score", -1);
 
-        // Tentando carregar arquivo
-        loadRankingFile(scores);
+        globalRankingRef = FirebaseDatabase.getInstance().getReference().child("globalRanking");
 
-        // Tentando salvar arquivo
-        //int cachedScore = GameInfo.playerScore.score;
-        int _scoresSize = scores.size();
-
-        // Se houve uma nova pontuação e esta pontuação é maior que qualquer uma já armazenada
-        // ou não há alguma pontuação armazenada
-        /*if (cachedScore >= 0 && (_scoresSize < RANKING_MAX_SIZE ||
-                cachedScore > scores.get(_scoresSize - 1).score)){
-            // Adicionando nova pontuação
-            //scores.add(GameInfo.playerScore);
-
-            // Organizando pontuações em ordem decrescente
-            bubbleSortPlayerScores(scores, _scoresSize + 1);
-
-            saveRankingFile(scores);
-        }*/
+        saveScore();
+        loadRanking();
 
         // Atualizar texto com as informações
-        refreshText(scores);
+        //refreshText(scores);
+    }
+
+    private void saveScore(){
+        if (score < 0)
+            return;
+
+        DatabaseReference uidRef = globalRankingRef.child(FirebaseAuth.getInstance()
+                .getCurrentUser().getUid());
+
+        uidRef.get().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || score > task.getResult().getValue(Integer.class))
+                uidRef.setValue(score);
+        });
+    }
+
+    // SENDO USADO APENAS PARA TESTES NO MOMENTO
+    private void loadRanking(){
+        Log.d("Teste", "loadRanking chamado");
+        /*Query myTopPostsQuery = globalRankingRef.orderByValue();
+        myTopPostsQuery.addChildEventListener(new ChildEventListener() {*/
+
+        globalRankingRef.addChildEventListener(new ChildEventListener() {
+            @Override
+            public void onChildAdded(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
+                toSortScores.add(new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class)));
+                tryTriggerSortScoresTimer();
+            }
+
+            @Override
+            public void onChildChanged(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
+                String _uid = snapshot.getKey();
+                int _score = snapshot.getValue(Integer.class);
+
+                for (PlayerScore ps : toSortScores){
+                    if (ps.uid.equals(_uid)) {
+                        ps.score = _score;
+                        return;
+                    }
+                }
+
+                PlayerScore changedPs = new PlayerScore(_uid, _score);
+
+                for (PlayerScore ps : scores){
+                    if (ps.uid.equals(_uid)) {
+                        toReplaceScores.add(changedPs);
+                        tryTriggerSortScoresTimer();
+                        return;
+                    }
+                }
+
+                toSortScores.add(changedPs);
+                tryTriggerSortScoresTimer();
+            }
+
+            @Override
+            public void onChildRemoved(@NonNull DataSnapshot snapshot) {
+
+            }
+
+            @Override
+            public void onChildMoved(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
+
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+
+            }
+        });
+    }
+
+    private void tryTriggerSortScoresTimer(){
+        if (!offlineRankSortTimerFlag){
+            offlineRankSortTimerFlag = true;
+
+            new Timer().schedule(new TimerTask() {
+                @Override
+                public void run() {
+                    sortScores();
+                    offlineRankSortTimerFlag = false;
+                }
+            }, SORT_SCORES_INTERVAL_MILLIS);
+        }
+    }
+
+    private void sortScores(){
+        Log.d("Teste", "sortScores() chamado");
+
+        if (toReplaceScores.size() > 0) {
+            for (PlayerScore ps1 : toReplaceScores){
+                for (PlayerScore ps2 : scores){
+                    if (ps1.uid.equals(ps2.uid)){
+                        ps2.score = ps1.score;
+                        break;
+                    }
+                }
+            }
+
+            toReplaceScores.clear();
+        }
+        else if (scores.size() == RANKING_MAX_SIZE) {
+            boolean canSort = false;
+
+            for (PlayerScore ps : toSortScores) {
+                if (ps.score > scores.get(RANKING_MAX_SIZE - 1).score) {
+                    canSort = true;
+                    break;
+                }
+            }
+
+            if (!canSort) {
+                toSortScores.clear();
+                return;
+            }
+        }
+
+        scores.addAll(toSortScores);
+        toSortScores.clear();
+
+        bubbleSortPlayerScores(scores, scores.size());
+
+        while (scores.size() > RANKING_MAX_SIZE)
+            scores.remove(scores.size() - 1);
+
+        //TESTE
+        for (int i = 0; i < scores.size(); i++){
+            Log.d("Ranking",
+                    (i + 1) + "º) " + scores.get(i).uid + " | " + scores.get(i).score + " pts");
+        }
     }
 
     public void command_Okay(View v){
         finish();
     }
 
-    private void refreshText(ArrayList<PlayerScore> playerScores){
+    /*private void refreshText(ArrayList<PlayerScore> playerScores){
         StringBuilder stringBuilder = new StringBuilder();
 
         for (int i = 0; i < Math.min(playerScores.size(), RANKING_MAX_SIZE); i++){
@@ -66,55 +189,23 @@ public class RankingActivity extends AppCompatActivity {
         }
 
         ((TextView)findViewById(R.id.rankingTextView)).setText(stringBuilder.toString());
-    }
-
-    private void loadRankingFile(ArrayList<PlayerScore> playerScores){
-        FileInputStream fis = null;
-        try {
-            fis = openFileInput(FILE_NAME);
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-
-        if (fis == null)
-            return;
-
-        InputStreamReader inputStreamReader = new InputStreamReader(fis, StandardCharsets.UTF_8);
-        //StringBuilder stringBuilder = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(inputStreamReader)) {
-            String line = reader.readLine();
-            while (line != null) {
-                String[] lineAtts = line.split(FILE_VAR_KEY_VALUE_SEPARATOR, 2);
-                playerScores.add(new PlayerScore(Integer.parseInt(lineAtts[0]), lineAtts[1]));
-                //stringBuilder.append(line).append('\n');
-                line = reader.readLine();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void saveRankingFile(ArrayList<PlayerScore> playerScores){
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (int i = 0; i < Math.min(playerScores.size(), RANKING_MAX_SIZE); i++) {
-            PlayerScore ps = playerScores.get(i);
-            stringBuilder.append(ps.score).append(FILE_VAR_KEY_VALUE_SEPARATOR).append(ps.name).append('\n');
-        }
-
-        try (FileOutputStream fos = openFileOutput(FILE_NAME, Context.MODE_PRIVATE)) {
-            fos.write(stringBuilder.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-    }
+    }*/
 
     private void bubbleSortPlayerScores(ArrayList<PlayerScore> playerScores, int iterationLength){
         if (iterationLength < 1)
             return;
 
-        for (int i = iterationLength - 1; i > 0; i--){
+        /*for (int i = iterationLength - 1; i > 0; i--){
+            PlayerScore current = playerScores.get(i);
+            PlayerScore previous = playerScores.get(i - 1);
+
+            if (current.score > previous.score){
+                playerScores.set(i, previous);
+                playerScores.set(i - 1, current);
+            }
+        }*/
+
+        for (int i = 1; i < iterationLength; i++){
             PlayerScore current = playerScores.get(i);
             PlayerScore previous = playerScores.get(i - 1);
 
