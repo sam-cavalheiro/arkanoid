@@ -3,7 +3,9 @@ package com.samcosta.arkanoid;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.RecyclerView;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -23,18 +25,21 @@ public class RankingActivity extends AppCompatActivity {
     private static final int RANKING_MAX_SIZE = 10;
     private static final long SORT_SCORES_INTERVAL_MILLIS = 2000;
 
-    DatabaseReference globalRankingRef;
-    ArrayList<PlayerScore> scores = new ArrayList<>(RANKING_MAX_SIZE);
-    ArrayList<PlayerScore> toSortScores = new ArrayList<>();
-    ArrayList<PlayerScore> toReplaceScores = new ArrayList<>();
+    private RecyclerView.Adapter adapter;
 
-    int score;
-    boolean offlineRankSortTimerFlag;
+    private DatabaseReference globalRankingRef;
+    private ArrayList<PlayerScore> scores = new ArrayList<>(RANKING_MAX_SIZE);
+    private ArrayList<PlayerScore> toSortScores = new ArrayList<>();
+    private ArrayList<PlayerScore> toReplaceScores = new ArrayList<>();
+
+    private int score;
+    private boolean offlineRankSortTimerFlag;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_ranking);
+
+        //ActivityRankingBinding binding = setContentView(R.layout.activity_ranking);
 
         score = getIntent().getIntExtra("score", -1);
 
@@ -60,7 +65,6 @@ public class RankingActivity extends AppCompatActivity {
         });
     }
 
-    // SENDO USADO APENAS PARA TESTES NO MOMENTO
     private void loadRanking(){
         Log.d("Teste", "loadRanking chamado");
         /*Query myTopPostsQuery = globalRankingRef.orderByValue();
@@ -131,8 +135,6 @@ public class RankingActivity extends AppCompatActivity {
     }
 
     private void sortScores(){
-        Log.d("Teste", "sortScores() chamado");
-
         if (toReplaceScores.size() > 0) {
             for (PlayerScore ps1 : toReplaceScores){
                 for (PlayerScore ps2 : scores){
