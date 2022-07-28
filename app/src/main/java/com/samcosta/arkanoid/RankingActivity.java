@@ -2,14 +2,18 @@ package com.samcosta.arkanoid;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import android.app.Activity;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.ChildEventListener;
 import com.google.firebase.database.DataSnapshot;
@@ -18,32 +22,45 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Timer;
 import java.util.TimerTask;
 
 public class RankingActivity extends AppCompatActivity {
     private static final int RANKING_MAX_SIZE = 10;
-    private static final long SORT_SCORES_INTERVAL_MILLIS = 2000;
+    private static final long REFRESH_RANKING_INTERVAL_MILLIS = 2000;
 
-    private RecyclerView.Adapter adapter;
+    private MyAdapter myAdapter;
 
+    private DatabaseReference usersRef;
     private DatabaseReference globalRankingRef;
     private ArrayList<PlayerScore> scores = new ArrayList<>(RANKING_MAX_SIZE);
     private ArrayList<PlayerScore> toSortScores = new ArrayList<>();
     private ArrayList<PlayerScore> toReplaceScores = new ArrayList<>();
+    private HashMap<String, String> uidNamesHashMap = new HashMap<>();
+    //private ArrayList<String> waitingToBeNamedUids = new ArrayList<>();
 
     private int score;
-    private boolean offlineRankSortTimerFlag;
+    private boolean refreshRankingFlag;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_ranking);
+
+        RecyclerView recyclerView = findViewById(R.id.rankingRecyclerView);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        myAdapter = new MyAdapter(scores);
+        recyclerView.setAdapter(myAdapter);
 
         //ActivityRankingBinding binding = setContentView(R.layout.activity_ranking);
 
         score = getIntent().getIntExtra("score", -1);
 
-        globalRankingRef = FirebaseDatabase.getInstance().getReference().child("globalRanking");
+        DatabaseReference firebaseRef = FirebaseDatabase.getInstance().getReference();
+        globalRankingRef = firebaseRef.child("globalRanking");
+        usersRef = firebaseRef.child("users");
 
         saveScore();
         loadRanking();
@@ -74,7 +91,7 @@ public class RankingActivity extends AppCompatActivity {
             @Override
             public void onChildAdded(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
                 toSortScores.add(new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class)));
-                tryTriggerSortScoresTimer();
+                tryTriggerRefreshRankingTimer();
             }
 
             @Override
@@ -94,13 +111,13 @@ public class RankingActivity extends AppCompatActivity {
                 for (PlayerScore ps : scores){
                     if (ps.uid.equals(_uid)) {
                         toReplaceScores.add(changedPs);
-                        tryTriggerSortScoresTimer();
+                        tryTriggerRefreshRankingTimer();
                         return;
                     }
                 }
 
                 toSortScores.add(changedPs);
-                tryTriggerSortScoresTimer();
+                tryTriggerRefreshRankingTimer();
             }
 
             @Override
@@ -120,21 +137,53 @@ public class RankingActivity extends AppCompatActivity {
         });
     }
 
-    private void tryTriggerSortScoresTimer(){
-        if (!offlineRankSortTimerFlag){
-            offlineRankSortTimerFlag = true;
+    private void tryTriggerRefreshRankingTimer(){
+        if (!refreshRankingFlag){
+            refreshRankingFlag = true;
+
+            /*sortScores();
+
+            while (scores.size() > RANKING_MAX_SIZE)
+                scores.remove(scores.size() - 1);
+
+            giveNameToMissingPlayerNames();
+
+            //TESTE
+            for (int i = 0; i < scores.size(); i++){
+                Log.d("Ranking",
+                        (i + 1) + "º) " + scores.get(i).uid + " | " + scores.get(i).score + " pts");
+            }
+
+            myAdapter.notifyDataSetChanged();
+
+            refreshRankingFlag = false;*/
 
             new Timer().schedule(new TimerTask() {
                 @Override
                 public void run() {
-                    sortScores();
-                    offlineRankSortTimerFlag = false;
+                    trySortScores(tryReplaceExistingScores());
+
+                    while (scores.size() > RANKING_MAX_SIZE)
+                        scores.remove(scores.size() - 1);
+
+                    giveNameToMissingPlayerNames();
+
+                    //TESTE
+                    for (int i = 0; i < scores.size(); i++){
+                        Log.d("Ranking",
+                                (i + 1) + "º) " + scores.get(i).uid + " | " + scores.get(i).score + " pts");
+                    }
+
+                    //myAdapter.notifyDataSetChanged();
+
+                    refreshRankingFlag = false;
                 }
-            }, SORT_SCORES_INTERVAL_MILLIS);
+            }, REFRESH_RANKING_INTERVAL_MILLIS);
         }
     }
 
-    private void sortScores(){
+    // Retorna TRUE se conseguiu substituir pontuações já existentes
+    private boolean tryReplaceExistingScores(){
         if (toReplaceScores.size() > 0) {
             for (PlayerScore ps1 : toReplaceScores){
                 for (PlayerScore ps2 : scores){
@@ -146,8 +195,15 @@ public class RankingActivity extends AppCompatActivity {
             }
 
             toReplaceScores.clear();
+            return true;
         }
-        else if (scores.size() == RANKING_MAX_SIZE) {
+
+        return false;
+    }
+
+    // Retorna TRUE se houve reordenação das pontuações
+    private boolean trySortScores(boolean ignoreSizeCheck){
+        if (!ignoreSizeCheck && scores.size() == RANKING_MAX_SIZE) {
             boolean canSort = false;
 
             for (PlayerScore ps : toSortScores) {
@@ -159,22 +215,60 @@ public class RankingActivity extends AppCompatActivity {
 
             if (!canSort) {
                 toSortScores.clear();
-                return;
+                return false;
             }
         }
 
+        sortScores();
+        return true;
+    }
+
+    private void sortScores(){
         scores.addAll(toSortScores);
         toSortScores.clear();
 
         bubbleSortPlayerScores(scores, scores.size());
+    }
 
-        while (scores.size() > RANKING_MAX_SIZE)
-            scores.remove(scores.size() - 1);
+    private void giveNameToMissingPlayerNames(){
+        for (PlayerScore ps : scores){
+            if (ps.name != null)
+                continue;
 
-        //TESTE
-        for (int i = 0; i < scores.size(); i++){
-            Log.d("Ranking",
-                    (i + 1) + "º) " + scores.get(i).uid + " | " + scores.get(i).score + " pts");
+            String _uid = ps.uid;
+
+            if (uidNamesHashMap.containsKey(_uid)){
+                String _name = uidNamesHashMap.get(_uid);
+
+                if (_name != null) {
+                    ps.name = _name;
+
+                    int psIndex = scores.indexOf(ps);
+                    if (psIndex != -1)
+                        myAdapter.notifyItemChanged(psIndex);
+                }
+            }
+            else{
+                uidNamesHashMap.put(_uid, null);
+                usersRef.child(_uid).child("name").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+                    @RequiresApi(api = Build.VERSION_CODES.N)
+                    @Override
+                    public void onComplete(@NonNull Task<DataSnapshot> task) {
+                        if (task.isSuccessful()){
+                            String newName = task.getResult().getValue(String.class);
+                            ps.name = newName;
+                            uidNamesHashMap.replace(_uid, newName);
+
+                            int psIndex = scores.indexOf(ps);
+                            if (psIndex != -1)
+                                myAdapter.notifyItemChanged(psIndex);
+                        }
+                        else{
+                            uidNamesHashMap.remove(_uid);
+                        }
+                    }
+                });
+            }
         }
     }
 

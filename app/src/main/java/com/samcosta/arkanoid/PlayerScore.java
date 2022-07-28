@@ -3,7 +3,7 @@ package com.samcosta.arkanoid;
 public class PlayerScore {
     public int score = -1;
     public String uid;
-    //public String name;
+    public String name;
 
     public PlayerScore(){}
 
