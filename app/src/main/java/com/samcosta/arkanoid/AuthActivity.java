@@ -13,6 +13,7 @@ import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 // TODO: Implementar try again do erro do google
@@ -147,6 +148,14 @@ public class AuthActivity extends AppCompatActivity {
         Toast.makeText(this, "Conectado(a) com sucesso!", Toast.LENGTH_SHORT).show();
 
         if (score >= 0) {
+            DatabaseReference userReference = FirebaseDatabase.getInstance().getReference()
+                    .child("onlineUsers")
+                    .child(FirebaseAuth.getInstance().getCurrentUser().getUid());
+            userReference.keepSynced(false);
+            userReference.setValue("online");
+
+            userReference.onDisconnect().removeValue();
+
             Intent intent = new Intent(this, RankingActivity.class);
             intent.putExtra("score", score);
             startActivity(intent);
