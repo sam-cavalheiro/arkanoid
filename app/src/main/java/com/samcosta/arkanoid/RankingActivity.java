@@ -3,10 +3,13 @@ package com.samcosta.arkanoid;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.app.Activity;
+import android.content.DialogInterface;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -22,16 +25,12 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Timer;
-import java.util.TimerTask;
 
 public class RankingActivity extends AppCompatActivity {
     private static final int RANKING_MAX_SIZE = 10;
-    private static final long REFRESH_RANKING_INTERVAL_MILLIS = 2000;
 
     private MyAdapter myAdapter;
 
@@ -59,7 +58,7 @@ public class RankingActivity extends AppCompatActivity {
 
         recyclerView.setLayoutManager(layoutManager);
 
-        myAdapter = new MyAdapter(scores);
+        myAdapter = new MyAdapter(scores, this);
         recyclerView.setAdapter(myAdapter);
 
         //ActivityRankingBinding binding = setContentView(R.layout.activity_ranking);
@@ -85,8 +84,6 @@ public class RankingActivity extends AppCompatActivity {
 
         String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
-        DatabaseReference uidRankRef = globalRankingRef.child(uid);
-
         /*DatabaseReference uidOnlineRef = FirebaseDatabase.getInstance().getReference().child("onlineUsers").child(uid);
         uidOnlineRef.get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
             @Override
@@ -106,23 +103,42 @@ public class RankingActivity extends AppCompatActivity {
         });
         uidOnlineRef.onDisconnect().removeValue();*/
 
-        // TODO: Tratar (depois) considerando top 3
-        uidRankRef.get().addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
-                Object _value = task.getResult().getValue();
-                if (_value == null || score > Integer.parseInt(_value.toString()))
-                    uidRankRef.setValue(score);
-            }
-            else{
-                Exception e = task.getException();
-                if (e != null)
-                    Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
-        uidRankRef.get().addOnCanceledListener(new OnCanceledListener() {
+        DatabaseReference userPersonalRankRef = usersRef.child(uid).child("scores");
+
+        ArrayList<Integer> personalUserScores = new ArrayList<>(4);
+
+        userPersonalRankRef.child("score1").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
             @Override
-            public void onCanceled() {
-                Log.d("Conexão", "Troca de ponto foi cancelada");
+            public void onComplete(@NonNull Task<DataSnapshot> task) {
+                personalUserScores.add(task.getResult().getValue(Integer.class));
+
+                userPersonalRankRef.child("score2").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+                    @Override
+                    public void onComplete(@NonNull Task<DataSnapshot> task) {
+                        personalUserScores.add(task.getResult().getValue(Integer.class));
+
+                        userPersonalRankRef.child("score3").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+                            @Override
+                            public void onComplete(@NonNull Task<DataSnapshot> task) {
+                                personalUserScores.add(task.getResult().getValue(Integer.class));
+                                personalUserScores.add(score);
+
+                                bubbleSortIntegers(personalUserScores, 4);
+
+                                int currentScoreIndexAtPersonalUserScores = personalUserScores.indexOf(score);
+
+                                if (currentScoreIndexAtPersonalUserScores < 3){
+                                    userPersonalRankRef.child("score1").setValue(personalUserScores.get(0));
+                                    userPersonalRankRef.child("score2").setValue(personalUserScores.get(1));
+                                    userPersonalRankRef.child("score3").setValue(personalUserScores.get(2));
+
+                                    if (currentScoreIndexAtPersonalUserScores == 0)
+                                        globalRankingRef.child(uid).setValue(score);
+                                }
+                            }
+                        });
+                    }
+                });
             }
         });
     }
@@ -136,15 +152,15 @@ public class RankingActivity extends AppCompatActivity {
             public void onChildAdded(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
                 // Adicionar nova pontuação e ordenar se possível
                 PlayerScore ps = new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class));
-                scores.add(0, ps);
+                //scores.add(0, ps);
                 myAdapter.notifyDataSetChanged();
-                tryRefreshPlayerScoreName(ps);
-                //tryAddScoreAndRefresh(ps);
+                //tryRefreshPlayerScoreName(ps);
+                tryAddScoreAndRefresh(ps);
             }
 
             @Override
             public void onChildChanged(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
-                /*PlayerScore ps = new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class));
+                PlayerScore ps = new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class));
 
                 // Verificar se esta pontuação já existe no scores com base no uid
                 for (PlayerScore ps1 : scores){
@@ -158,7 +174,7 @@ public class RankingActivity extends AppCompatActivity {
                 }
 
                 // Se for uma pontuação que não esteja em scores
-                tryAddScoreAndRefresh(ps);*/
+                tryAddScoreAndRefresh(ps);
             }
 
             @Override
@@ -179,18 +195,19 @@ public class RankingActivity extends AppCompatActivity {
     }
 
     // Se for possível adicionar nova pontuação, fará uma atualização
-    /*private void tryAddScoreAndRefresh(PlayerScore newPlayerScore){
+    private void tryAddScoreAndRefresh(PlayerScore newPlayerScore){
         // Se houve ordenação e conseguiu adicionar pontuação
         if (tryAddScoreAndSortScores(newPlayerScore)) { // Tenta add nova pontuação e fazer ordenação
             tryRefreshPlayerScoreName(newPlayerScore); // Tenta atualizar o nome do jogador desta pontuação
             resizePlayerScoresToMax(); // Redimensiona scores para REFRESH_MAX_SIZE
             myAdapter.notifyDataSetChanged(); // Atualiza o RecyclerView
         }
-    }*/
+    }
 
     // Retorna TRUE se houve adição e ordenação no scores
-    /*private boolean tryAddScoreAndSortScores(PlayerScore newPlayerScore){
+    private boolean tryAddScoreAndSortScores(PlayerScore newPlayerScore){
         if (scores.size() >= RANKING_MAX_SIZE){
+            Log.d("Teste", "Passou dos dez!!!");
             if (newPlayerScore.score <= scores.get(RANKING_MAX_SIZE - 1).score)
                 return false;
         }
@@ -198,7 +215,7 @@ public class RankingActivity extends AppCompatActivity {
         scores.add(newPlayerScore);
         bubbleSortPlayerScores(scores, scores.size());
         return true;
-    }*/
+    }
 
     private void tryRefreshPlayerScoreName(PlayerScore playerScore){
         if (playerScore.name != null)
@@ -254,13 +271,70 @@ public class RankingActivity extends AppCompatActivity {
         finish();
     }
 
-    /*private void resizePlayerScoresToMax(){
+    private String displayScore1;
+    private String displayScore2;
+    private String displayScore3;
+
+    public void command_ViewUserPersonalScores(PlayerScore ps){
+        Log.d("Teste", "Clicou");
+        displayScore1 = "";
+        displayScore2 = "";
+        displayScore3 = "";
+
+        DatabaseReference personalRankRef = usersRef.child(ps.uid).child("scores");
+
+        personalRankRef.child("score1").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+            @Override
+            public void onComplete(@NonNull Task<DataSnapshot> task) {
+                if (!task.isSuccessful())
+                    return;
+
+                displayScore1 = task.getResult().getValue().toString();
+
+                personalRankRef.child("score2").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+                    @Override
+                    public void onComplete(@NonNull Task<DataSnapshot> task) {
+                        if (!task.isSuccessful())
+                            return;
+
+                        displayScore2 = task.getResult().getValue().toString();
+
+                        personalRankRef.child("score3").get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+                            @Override
+                            public void onComplete(@NonNull Task<DataSnapshot> task) {
+                                if (!task.isSuccessful())
+                                    return;
+
+                                displayScore3 = task.getResult().getValue().toString();
+
+                                AlertDialog.Builder builder = new AlertDialog.Builder(RankingActivity.this);
+                                builder.setMessage("Nome: " + ps.name
+                                        + "\n___________\n"
+                                        + "1) " + displayScore1 + " pts (" + (scores.indexOf(ps) + 1) + "º colocado no ranking global!)"
+                                        + "\n2) " + displayScore2 + " pts"
+                                        + "\n3) " + displayScore3 + " pts");
+                                builder.setPositiveButton("Ok", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {
+
+                                    }
+                                });
+                                builder.create().show();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    private void resizePlayerScoresToMax(){
         while (scores.size() > RANKING_MAX_SIZE){
             scores.remove(scores.size() - 1);
         }
-    }*/
+    }
 
-    /*private void bubbleSortPlayerScores(ArrayList<PlayerScore> playerScores, int iterationLength){
+    private void bubbleSortPlayerScores(ArrayList<PlayerScore> playerScores, int iterationLength){
         if (iterationLength < 1)
             return;
 
@@ -275,5 +349,22 @@ public class RankingActivity extends AppCompatActivity {
         }
 
         bubbleSortPlayerScores(playerScores, iterationLength - 1);
-    }*/
+    }
+
+    private void bubbleSortIntegers(ArrayList<Integer> integers, int iterationLength){
+        if (iterationLength < 1)
+            return;
+
+        for (int i = 1; i < iterationLength; i++){
+            int current = integers.get(i);
+            int previous = integers.get(i - 1);
+
+            if (current > previous){
+                integers.set(i, previous);
+                integers.set(i - 1, current);
+            }
+        }
+
+        bubbleSortIntegers(integers, iterationLength - 1);
+    }
 }

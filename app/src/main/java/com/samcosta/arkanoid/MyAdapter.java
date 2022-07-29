@@ -11,10 +11,11 @@ import java.util.List;
 
 public class MyAdapter extends RecyclerView.Adapter<MyHolder> {
     private List<PlayerScore> scores;
-    //private int cachedUsersCount;
+    private RankingActivity rankingActivity;
 
-    public MyAdapter(ArrayList<PlayerScore> scores){
+    public MyAdapter(ArrayList<PlayerScore> scores, RankingActivity rankingActivity){
         this.scores = scores;
+        this.rankingActivity = rankingActivity;
     }
 
     /*public void addUser(MyUser user){
@@ -35,7 +36,7 @@ public class MyAdapter extends RecyclerView.Adapter<MyHolder> {
     @NonNull
     @Override
     public MyHolder onCreateViewHolder(@NonNull ViewGroup parent, int i) {
-        return new MyHolder(LayoutInflater.from(parent.getContext())
+        return new MyHolder(rankingActivity, LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.main_line_view, parent, false));
         /*return new LineHolder(LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.main_line_view, parent, false));*/

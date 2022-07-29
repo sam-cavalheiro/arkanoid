@@ -13,12 +13,15 @@ public class MyHolder extends RecyclerView.ViewHolder {
     private Button button;
     private static final String NO_NAME = "(Sem Nome)";
 
-    public MyHolder(@NonNull View itemView) {
+    public MyHolder(RankingActivity rankingActivity, @NonNull View itemView) {
         super(itemView);
         button = itemView.findViewById(R.id.userListButton);
-        button.setOnClickListener(v -> Toast.makeText(itemView.getContext(),
-                "UID: " + score.uid + " | Pts: " + score.score,
-                Toast.LENGTH_SHORT).show());
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                rankingActivity.command_ViewUserPersonalScores(score);
+            }
+        });
     }
 
     public void refresh(PlayerScore newScore, int position){
