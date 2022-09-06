@@ -167,7 +167,8 @@ public class Game extends GameLoop {
         float gain = Math.max(0.1f, (5f - deltaT) / 5f) * DESTROY_BRICK_SCORE;
         score += gain;
 
-        Log.d("Gameplay", "Score: " + score + "(" + Math.round(score) + ") | Gained: " + gain + " | Elapsed: " + deltaT);
+        Log.d("Gameplay", "Score: " + score + "(" + Math.round(score)
+                + ") | Gained: " + gain + " | Elapsed: " + deltaT);
 
         brickDestroyedStartMillis = _timeMillis;
 

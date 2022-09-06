@@ -6,7 +6,7 @@ import android.view.MotionEvent;
 public class Player extends GameObject {
     public float speed = 1000;
 
-    private float velocityX;
+    private float moveX;
     private int screenXBound;
     private float halfScreenWidth;
 
@@ -19,11 +19,11 @@ public class Player extends GameObject {
 
     @Override
     public void update(float dt){
-        if (velocityX == 0)
+        if (moveX == 0)
             return;
 
         Transform _transform = getTransform();
-        _transform.posX += velocityX * dt;
+        _transform.posX += moveX * dt;
         _transform.posX = Math.max(0, Math.min(screenXBound, _transform.posX));
     }
 
@@ -32,7 +32,7 @@ public class Player extends GameObject {
         int _state = motionEvent.getActionMasked();
 
         if (_state == MotionEvent.ACTION_UP) {
-            velocityX = 0;
+            moveX = 0;
         }
         else if (_state == MotionEvent.ACTION_DOWN || _state == MotionEvent.ACTION_MOVE) {
             move(motionEvent.getX() > halfScreenWidth);
@@ -41,10 +41,10 @@ public class Player extends GameObject {
 
     private void move(boolean rightDirection){
         if (rightDirection){
-            velocityX = speed;
+            moveX = speed;
         }
         else{
-            velocityX = -speed;
+            moveX = -speed;
         }
     }
 }

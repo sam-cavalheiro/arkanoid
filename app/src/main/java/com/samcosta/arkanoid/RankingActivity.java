@@ -84,25 +84,6 @@ public class RankingActivity extends AppCompatActivity {
 
         String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
-        /*DatabaseReference uidOnlineRef = FirebaseDatabase.getInstance().getReference().child("onlineUsers").child(uid);
-        uidOnlineRef.get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
-            @Override
-            public void onComplete(@NonNull Task<DataSnapshot> task) {
-                if (task.isSuccessful()){
-                    if (task.getResult().getValue(String.class).equals("online")){
-                        Log.d("Conexão", "Online");
-                    }
-                    else{
-                        Log.d("Conexão", "Não autenticou");
-                    }
-                }
-                else{
-                    Log.d("Conexão", "Offline");
-                }
-            }
-        });
-        uidOnlineRef.onDisconnect().removeValue();*/
-
         DatabaseReference userPersonalRankRef = usersRef.child(uid).child("scores");
 
         ArrayList<Integer> personalUserScores = new ArrayList<>(4);
@@ -144,17 +125,11 @@ public class RankingActivity extends AppCompatActivity {
     }
 
     private void loadRanking(){
-        /*Query myTopPostsQuery = globalRankingRef.orderByValue();
-        myTopPostsQuery.addChildEventListener(new ChildEventListener() {*/
-
         globalRankingRef.orderByValue().limitToLast(RANKING_MAX_SIZE).addChildEventListener(new ChildEventListener() {
             @Override
             public void onChildAdded(@NonNull DataSnapshot snapshot, @Nullable String previousChildName) {
                 // Adicionar nova pontuação e ordenar se possível
                 PlayerScore ps = new PlayerScore(snapshot.getKey(), snapshot.getValue(Integer.class));
-                //scores.add(0, ps);
-                myAdapter.notifyDataSetChanged();
-                //tryRefreshPlayerScoreName(ps);
                 tryAddScoreAndRefresh(ps);
             }
 

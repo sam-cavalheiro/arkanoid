@@ -148,14 +148,6 @@ public class AuthActivity extends AppCompatActivity {
         Toast.makeText(this, "Conectado(a) com sucesso!", Toast.LENGTH_SHORT).show();
 
         if (score >= 0) {
-            /*DatabaseReference userReference = FirebaseDatabase.getInstance().getReference()
-                    .child("onlineUsers")
-                    .child(FirebaseAuth.getInstance().getCurrentUser().getUid());
-            userReference.keepSynced(false);
-            userReference.setValue("online");
-
-            userReference.onDisconnect().removeValue();*/
-
             Intent intent = new Intent(this, RankingActivity.class);
             intent.putExtra("score", score);
             startActivity(intent);
@@ -224,11 +216,6 @@ public class AuthActivity extends AppCompatActivity {
 
         FirebaseAuth auth = FirebaseAuth.getInstance();
         auth.signInWithEmailAndPassword(email, pass).addOnCompleteListener(task -> {
-            /*if (!task.isSuccessful()){
-                Toast.makeText(this, task.getException().getMessage(), Toast.LENGTH_SHORT).show();
-                return;
-            }*/
-
             if (isAnonymous()){
                 loginButtonView.setEnabled(true);
                 registerButtonView.setEnabled(true);
