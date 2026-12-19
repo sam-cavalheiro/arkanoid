@@ -4,9 +4,7 @@ Trabalho realizado em 2021 para a disciplina "Jogos para Dispositivos Móveis", 
 
 ## Projeto
 
-Versão simplificada do jogo Arkanoid para Android.
-
-Feito pelo Android Studio, em Java.
+Versão simplificada do jogo Arkanoid para Android, feito com Android Studio e Java.
 
 ## Instruções
 
