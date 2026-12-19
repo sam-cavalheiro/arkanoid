@@ -29,6 +29,6 @@ git clone https://github.com/sam-cavalheiro/arkanoid.git
 
 - [ ] Disponibilizar os binários
 - [ ] Procurar e implementar os assets já feitos para substituir as cores sólidas
-- [ ] Atualizar com versão perdida do código que implementava firebase (se é que ela existe de fato. não me lembro.)
+- [ ] Mesclar versão com firebase presente no branch `firebase`, e criar uma maneira de usar ou não o recurso
 - [ ] Corrigir bugs
 - [ ] Polir
